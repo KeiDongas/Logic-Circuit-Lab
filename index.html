@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio de Lógica Proposicional y Circuitos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos personalizados para animaciones de flujo eléctrico y scrollbars */
+        @keyframes dashFlow {
+            to {
+                stroke-dashoffset: -24;
+            }
+        }
+        .wire-active {
+            stroke: #10b981; /* Esmeralda brillante */
+            stroke-width: 3.2;
+            filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.55));
+            transition: stroke 0.25s ease, stroke-width 0.25s ease;
+        }
+        .wire-active-animated {
+            stroke-dasharray: 8 4;
+            animation: dashFlow 0.7s linear infinite;
+        }
+        .wire-inactive {
+            stroke: #94a3b8; /* Slate 400 */
+            stroke-width: 2.2;
+            transition: stroke 0.25s ease;
+        }
+        .dark .wire-inactive {
+            stroke: #475569; /* Slate 600 */
+        }
+        .switch-blade {
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), stroke 0.25s ease;
+        }
+        .bulb-glow {
+            filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.85));
+            transition: all 0.3s ease;
+        }
+        /* Scrollbar limpio */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #334155;
+        }
+        .canvas-grid {
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .dark .canvas-grid {
+            background-image: radial-gradient(#1e293b 1.2px, transparent 1.2px);
+            background-size: 20px 20px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Barra Superior -->
+    <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+                        LogicCircuit <span class="text-blue-600 dark:text-blue-400">Lab</span>
+                    </h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
+                        Renderizador de Proposiciones Lógicas, Interruptores y Compuertas
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="btn-help" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span>Guía de Sintaxis</span>
+                </button>
+                <button id="btn-theme" type="button" aria-label="Cambiar tema" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+                    <!-- Icono Sol (visible en oscuro) -->
+                    <svg id="icon-sun" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                    <!-- Icono Luna (visible en claro) -->
+                    <svg id="icon-moon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenedor Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Sección 1: Editor de Proposiciones y Teclado Virtual -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
+                <div>
+                    <label for="formula-input" class="block text-sm font-semibold text-slate-800 dark:text-slate-100">
+                        Fórmula Bien Formada (fbf)
+                    </label>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                        Escribe proposiciones con variables (<code class="font-mono text-blue-600 dark:text-blue-400">p, q, r, s...</code>) y conectores lógicos.
+                    </p>
+                </div>
+
+                <!-- Selector de Ejemplos Precargados -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400 mr-1">Ejemplos:</span>
+                    <button type="button" class="example-btn px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition" data-formula="(p ∧ q) ∨ r" title="Alarma con sensores A, B y C">
+                        (p ∧ q) ∨ r
+                    </button>
+                    <button type="button" class="example-btn px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition" data-formula="(¬p ∨ ¬q) ∨ (p ∧ (¬q ∨ ¬r))">
+                        (¬p ∨ ¬q) ∨ (p ∧ (¬q ∨ ¬r))
+                    </button>
+                    <button type="button" class="example-btn px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition" data-formula="(p ∨ (¬q ∧ r)) ∧ (p ∨ t ∨ ¬q) ∧ (p ∨ ¬t)">
+                        Circuito Complejo
+                    </button>
+                    <button type="button" class="example-btn px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition" data-formula="p → q">
+                        p → q
+                    </button>
+                    <button type="button" class="example-btn px-2.5 py-1 text-xs font-mono rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition" data-formula="(p ↔ q) ∧ ¬r">
+                        (p ↔ q) ∧ ¬r
+                    </button>
+                </div>
+            </div>
+
+            <!-- Input Principal -->
+            <div class="relative flex items-center">
+                <input
+                    type="text"
+                    id="formula-input"
+                    value="(p ∧ q) ∨ r"
+                    placeholder="Ej: (p ∧ ¬q) ∨ (r → s)"
+                    autocomplete="off"
+                    spellcheck="false"
+                    class="w-full font-mono text-base sm:text-lg px-4 py-3.5 pr-24 rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 dark:focus:border-blue-500 transition shadow-inner"
+                />
+                <div class="absolute right-2 flex items-center gap-1">
+                    <button id="btn-normalize" type="button" title="Formatear símbolos estándar (¬, ∧, ∨, →, ↔)" class="p-2 text-xs font-medium rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-slate-800 transition">
+                        Formatear
+                    </button>
+                    <button id="btn-clear" type="button" title="Limpiar entrada" class="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-slate-800 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mensaje de Error Sintáctico (Oculto por defecto) -->
+            <div id="error-banner" class="hidden mt-3 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800/80 text-rose-700 dark:text-rose-300 text-xs sm:text-sm flex items-start gap-2.5">
+                <svg class="w-5 h-5 text-rose-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <div>
+                    <span class="font-semibold">Error de sintaxis (No es una fórmula bien formada):</span>
+                    <span id="error-text" class="ml-1">Paréntesis desbalanceados.</span>
+                </div>
+            </div>
+
+            <!-- Teclado Virtual Rápido -->
+            <div class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-medium text-slate-400 mr-1">Conectores:</span>
+                    <button type="button" class="kbd-btn px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-mono font-semibold text-sm border border-indigo-200 dark:border-indigo-800/60 transition" data-insert="¬" title="Negación (NO)">¬</button>
+                    <button type="button" class="kbd-btn px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-mono font-semibold text-sm border border-indigo-200 dark:border-indigo-800/60 transition" data-insert=" ∧ " title="Conjunción (Y / Serie)">∧</button>
+                    <button type="button" class="kbd-btn px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-mono font-semibold text-sm border border-indigo-200 dark:border-indigo-800/60 transition" data-insert=" ∨ " title="Disyunción (O / Paralelo)">∨</button>
+                    <button type="button" class="kbd-btn px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-mono font-semibold text-sm border border-indigo-200 dark:border-indigo-800/60 transition" data-insert=" → " title="Condicional (Si... entonces...)">→</button>
+                    <button type="button" class="kbd-btn px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-mono font-semibold text-sm border border-indigo-200 dark:border-indigo-800/60 transition" data-insert=" ↔ " title="Bicondicional (Si y solo si)">↔</button>
+                    <button type="button" class="kbd-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono font-semibold text-sm border border-slate-200 dark:border-slate-700 transition" data-insert="(">(</button>
+                    <button type="button" class="kbd-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono font-semibold text-sm border border-slate-200 dark:border-slate-700 transition" data-insert=")">)</button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-medium text-slate-400 mr-1">Proposiciones:</span>
+                    <button type="button" class="kbd-btn px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-mono font-semibold text-sm border border-emerald-200 dark:border-emerald-800/60 transition" data-insert="p">p</button>
+                    <button type="button" class="kbd-btn px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-mono font-semibold text-sm border border-emerald-200 dark:border-emerald-800/60 transition" data-insert="q">q</button>
+                    <button type="button" class="kbd-btn px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-mono font-semibold text-sm border border-emerald-200 dark:border-emerald-800/60 transition" data-insert="r">r</button>
+                    <button type="button" class="kbd-btn px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-mono font-semibold text-sm border border-emerald-200 dark:border-emerald-800/60 transition" data-insert="s">s</button>
+                    <button type="button" class="kbd-btn px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 font-mono font-semibold text-sm border border-emerald-200 dark:border-emerald-800/60 transition" data-insert="t">t</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección 2: Panel de Control Interactivo (Interruptores de Entrada y Estado de Salida) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Interruptores de Variables -->
+            <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Interruptores de Entrada (Sensores / Variables)
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Haz clic para alternar el valor de verdad (V = Cerrado/1, F = Abierto/0)</p>
+                    </div>
+                    <div class="flex gap-1.5">
+                        <button id="btn-all-true" type="button" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition">Todos V</button>
+                        <button id="btn-all-false" type="button" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition">Todos F</button>
+                    </div>
+                </div>
+
+                <div id="switches-container" class="flex flex-wrap gap-3 py-1">
+                    <!-- Generado dinámicamente por JS -->
+                </div>
+            </div>
+
+            <!-- Estado de Salida (Bombillo / LED) -->
+            <div id="output-card" class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5 flex items-center justify-between transition-all duration-300">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
+                        Estado de la Salida
+                    </span>
+                    <div class="mt-1 flex items-baseline gap-2">
+                        <span id="output-status-text" class="text-2xl font-extrabold text-slate-400">APAGADO (F)</span>
+                    </div>
+                    <p id="output-status-desc" class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        No circula corriente hacia el receptor.
+                    </p>
+                </div>
+
+                <!-- Icono Bombillo Interactivo -->
+                <div id="output-bulb-wrapper" class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center transition-all duration-300">
+                    <svg id="output-bulb-svg" class="w-10 h-10 text-slate-400 transition-all duration-300" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7zM9 21a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-1H9v1z"/>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección 3: Visualizador de Circuito (Interruptores vs Compuertas Lógicas) -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <!-- Barra de herramientas del visualizador -->
+            <div class="p-4 sm:px-6 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-50/70 dark:bg-slate-900/80">
+                <!-- Selector de Modo (Tabs) -->
+                <div class="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800 self-start">
+                    <button id="tab-switches" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                        <span>Circuito de Interruptores</span>
+                    </button>
+                    <button id="tab-gates" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        <span>Compuertas Lógicas</span>
+                    </button>
+                </div>
+
+                <!-- Controles de Zoom y Descarga SVG -->
+                <div class="flex items-center gap-2">
+                    <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 overflow-hidden">
+                        <button id="btn-zoom-out" type="button" title="Alejar" class="px-2.5 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold">−</button>
+                        <span id="zoom-level" class="px-2 text-xs font-mono text-slate-500 dark:text-slate-400 select-none">100%</span>
+                        <button id="btn-zoom-in" type="button" title="Acercar" class="px-2.5 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold">+</button>
+                        <button id="btn-zoom-reset" type="button" title="Restablecer vista" class="px-2 py-1.5 border-l border-slate-200 dark:border-slate-700 text-slate-500 hover:text-blue-600 text-xs">1:1</button>
+                    </div>
+                    <button id="btn-download-svg" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                        <span>Exportar SVG</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Banner Informativo de Equivalencia Lógica (aparece si se usan → o ↔ en modo Interruptores) -->
+            <div id="equivalence-banner" class="hidden px-4 sm:px-6 py-2.5 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200/80 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded bg-amber-200/70 dark:bg-amber-800/70 font-semibold text-xs">Equivalencia Aplicada</span>
+                    <span>Para representar conectores condicionales en interruptores serie/paralelo se transforma usando leyes lógicas:</span>
+                </div>
+                <div class="font-mono font-semibold text-amber-950 dark:text-amber-100 bg-white/60 dark:bg-slate-900/60 px-2.5 py-1 rounded-lg border border-amber-200 dark:border-amber-800">
+                    <span id="eq-original"></span> ≡ <span id="eq-transformed" class="text-blue-600 dark:text-blue-400"></span>
+                </div>
+            </div>
+
+            <!-- Lienzo SVG del Circuito -->
+            <div id="canvas-wrapper" class="relative w-full overflow-auto canvas-grid min-h-[340px] max-h-[560px] flex items-center justify-center p-4 sm:p-8 select-none">
+                <div id="svg-container" class="transition-transform duration-150 origin-center">
+                    <!-- El SVG se inyecta aquí -->
+                </div>
+            </div>
+
+            <!-- Leyenda inferior del visualizador -->
+            <div class="px-4 sm:px-6 py-3 bg-slate-50 dark:bg-slate-900/90 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+                <div class="flex flex-wrap items-center gap-4">
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block shadow-sm shadow-emerald-500/50"></span>
+                        <span>Señal Activa / Corriente (V = 1)</span>
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-slate-400 dark:bg-slate-600 inline-block"></span>
+                        <span>Sin Corriente / Circuito Abierto (F = 0)</span>
+                    </span>
+                    <span id="legend-switches-hint" class="flex items-center gap-1.5">
+                        <span class="font-mono font-bold text-slate-700 dark:text-slate-300">∧</span> = Serie &nbsp;|&nbsp;
+                        <span class="font-mono font-bold text-slate-700 dark:text-slate-300">∨</span> = Paralelo
+                    </span>
+                </div>
+                <div>
+                    Haz clic directamente sobre cualquier interruptor del diagrama para conmutarlo.
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección 4: Tabla de Verdad Automática y Clasificación Lógica -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="p-4 sm:px-6 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <span>Tabla de Verdad</span>
+                        <span id="vars-count-badge" class="text-xs font-mono font-normal px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">3 variables • 8 filas</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">
+                        La fila resaltada corresponde a la configuración actual de los interruptores. Haz clic en cualquier fila para probarla.
+                    </p>
+                </div>
+
+                <!-- Clasificación de la Fórmula: Tautología, Contradicción o Contingencia -->
+                <div id="classification-badge" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold border flex items-center gap-2 self-start sm:self-auto">
+                    <span id="classification-dot" class="w-2.5 h-2.5 rounded-full"></span>
+                    <span id="classification-text">Contingencia</span>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto max-h-[420px]">
+                <table class="w-full text-center border-collapse font-mono text-xs sm:text-sm">
+                    <thead id="truth-table-head" class="bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-200 sticky top-0 z-10 shadow-sm">
+                        <!-- Generado por JS -->
+                    </thead>
+                    <tbody id="truth-table-body" class="divide-y divide-slate-200 dark:divide-slate-800">
+                        <!-- Generado por JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal de Guía de Sintaxis y Teoría -->
+    <div id="help-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-2xl w-full shadow-2xl overflow-hidden animate-fade-in">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white">Guía de Sintaxis y Equivalencia de Circuitos</h3>
+                <button id="btn-close-help" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 text-sm text-slate-600 dark:text-slate-300 max-h-[75vh] overflow-y-auto">
+                <div>
+                    <h4 class="font-bold text-slate-900 dark:text-white mb-2">1. Operadores Soportados</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                        <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                            <span class="font-bold text-indigo-600 dark:text-indigo-400">Negación (NO):</span> <code class="font-mono">¬p</code>, <code class="font-mono">~p</code>, <code class="font-mono">!p</code>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                            <span class="font-bold text-indigo-600 dark:text-indigo-400">Conjunción (Y):</span> <code class="font-mono">p ∧ q</code>, <code class="font-mono">p & q</code>, <code class="font-mono">p * q</code>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                            <span class="font-bold text-indigo-600 dark:text-indigo-400">Disyunción (O):</span> <code class="font-mono">p ∨ q</code>, <code class="font-mono">p | q</code>, <code class="font-mono">p + q</code>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                            <span class="font-bold text-indigo-600 dark:text-indigo-400">Condicional:</span> <code class="font-mono">p → q</code>, <code class="font-mono">p -> q</code>
+                        </div>
+                        <div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 sm:col-span-2">
+                            <span class="font-bold text-indigo-600 dark:text-indigo-400">Bicondicional:</span> <code class="font-mono">p ↔ q</code>, <code class="font-mono">p <-> q</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-slate-900 dark:text-white mb-1">2. Circuitos de Interruptores (Serie y Paralelo)</h4>
+                    <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+                        <li><strong>Interruptor normal (<code class="font-mono">p</code>):</strong> Se cierra cuando <code class="font-mono">p</code> es Verdadero (V) y se abre cuando es Falso (F).</li>
+                        <li><strong>Interruptor negado (<code class="font-mono">¬p</code>):</strong> Funciona de forma inversa (normalmente cerrado cuando <code class="font-mono">p</code> es Falso, se abre cuando <code class="font-mono">p</code> es Verdadero).</li>
+                        <li><strong>Conjunción (<code class="font-mono">p ∧ q</code>):</strong> Interruptores conectados <strong>en serie</strong> (ambos deben cerrarse para que pase la corriente).</li>
+                        <li><strong>Disyunción (<code class="font-mono">p ∨ q</code>):</strong> Interruptores conectados <strong>en paralelo</strong> (basta con que uno se cierre para que pase la corriente).</li>
+                        <li><strong>Leyes de De Morgan y Equivalencias:</strong> Para dibujar expresiones con negaciones externas <code class="font-mono">¬(p ∧ q)</code> o condicionales <code class="font-mono">p → q</code> como interruptores físicos, la aplicación transforma automáticamente la fórmula a su Forma Normal Negada equivalente (<code class="font-mono">¬p ∨ ¬q</code> y <code class="font-mono">¬p ∨ q</code>).</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="px-6 py-3.5 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+                <button id="btn-ok-help" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm transition">
+                    Entendido
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pie de página -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 py-4 text-center text-xs text-slate-500 dark:text-slate-400">
+        Herramienta interactiva de Lógica Proposicional • Circuitos de Interruptores y Compuertas Digitales
+    </footer>
+
+    <!-- Lógica de la Aplicación (Lexer, Parser AST, Transformador NNF, Evaluador y Renderizadores SVG) -->
+    <script>
+        /**
+         * ============================================================================
+         * 1. ANALIZADOR LÉXICO (TOKENIZER) Y SINTÁCTICO (PARSER RECURSIVO DESCENDENTE)
+         * ============================================================================
+         * Precedencia de operadores (de mayor a menor fuerza de enlace):
+         * 1. Paréntesis: ( ... )
+         * 2. Negación (¬): asociativa a la derecha
+         * 3. Conjunción (∧): asociativa a la izquierda
+         * 4. Disyunción (∨): asociativa a la izquierda
+         * 5. Condicional (→): asociativa a la derecha
+         * 6. Bicondicional (↔): asociativa a la izquierda
+         */
+
+        const TOKEN_TYPES = {
+            VAR: 'VAR',
+            CONST: 'CONST',
+            NOT: 'NOT',
+            AND: 'AND',
+            OR: 'OR',
+            IMP: 'IMP',
+            IFF: 'IFF',
+            LPAREN: 'LPAREN',
+            RPAREN: 'RPAREN',
+            EOF: 'EOF'
+        };
+
+        function tokenize(input) {
+            const tokens = [];
+            let i = 0;
+
+            while (i < input.length) {
+                const ch = input[i];
+
+                // Espacios en blanco
+                if (/\s/.test(ch)) {
+                    i++;
+                    continue;
+                }
+
+                // Paréntesis y corchetes
+                if (ch === '(' || ch === '[') {
+                    tokens.push({ type: TOKEN_TYPES.LPAREN, value: '(' });
+                    i++;
+                    continue;
+                }
+                if (ch === ')' || ch === ']') {
+                    tokens.push({ type: TOKEN_TYPES.RPAREN, value: ')' });
+                    i++;
+                    continue;
+                }
+
+                // Negación: ¬, ~, !
+                if (ch === '¬' || ch === '~' || ch === '!') {
+                    tokens.push({ type: TOKEN_TYPES.NOT, value: '¬' });
+                    i++;
+                    continue;
+                }
+
+                // Conjunción: ∧, &, *, ·, ^
+                if (ch === '∧' || ch === '&' || ch === '*' || ch === '·' || ch === '^') {
+                    tokens.push({ type: TOKEN_TYPES.AND, value: '∧' });
+                    i++;
+                    continue;
+                }
+
+                // Disyunción: ∨, |, +
+                if (ch === '∨' || ch === '|' || ch === '+') {
+                    tokens.push({ type: TOKEN_TYPES.OR, value: '∨' });
+                    i++;
+                    continue;
+                }
+
+                // Condicional: →, ->, =>
+                if (ch === '→') {
+                    tokens.push({ type: TOKEN_TYPES.IMP, value: '→' });
+                    i++;
+                    continue;
+                }
+                if ((ch === '-' || ch === '=') && input[i + 1] === '>') {
+                    tokens.push({ type: TOKEN_TYPES.IMP, value: '→' });
+                    i += 2;
+                    continue;
+                }
+
+                // Bicondicional: ↔, <->, <=>
+                if (ch === '↔' || ch === '≡') {
+                    tokens.push({ type: TOKEN_TYPES.IFF, value: '↔' });
+                    i++;
+                    continue;
+                }
+                if (ch === '<' && (input[i + 1] === '-' || input[i + 1] === '=') && input[i + 2] === '>') {
+                    tokens.push({ type: TOKEN_TYPES.IFF, value: '↔' });
+                    i += 3;
+                    continue;
+                }
+
+                // Variables proposicionales (letras minúsculas o mayúsculas, excepto V/F si se usan como constantes, aunque permitiremos letras p,q,r,s,t,a,b,c...)
+                if (/[a-zA-Z]/.test(ch)) {
+                    // Soporte para palabras clave como AND, OR, NOT
+                    const rest = input.slice(i);
+                    const wordMatch = rest.match(/^[a-zA-Z]+/);
+                    const word = wordMatch[0];
+                    const upper = word.toUpperCase();
+
+                    if (upper === 'NOT' || upper === 'NO') {
+                        tokens.push({ type: TOKEN_TYPES.NOT, value: '¬' });
+                        i += word.length;
+                        continue;
+                    }
+                    if (upper === 'AND' || upper === 'Y') {
+                        tokens.push({ type: TOKEN_TYPES.AND, value: '∧' });
+                        i += word.length;
+                        continue;
+                    }
+                    if (upper === 'OR' || upper === 'O') {
+                        tokens.push({ type: TOKEN_TYPES.OR, value: '∨' });
+                        i += word.length;
+                        continue;
+                    }
+
+                    // Si escribe múltiples variables juntas como "pq", las separamos como "p" (y el parser dará error claro de operador faltante)
+                    tokens.push({ type: TOKEN_TYPES.VAR, value: ch.toLowerCase() });
+                    i++;
+                    continue;
+                }
+
+                // Constantes 1 / 0
+                if (ch === '1' || ch === '0') {
+                    tokens.push({ type: TOKEN_TYPES.CONST, value: ch === '1' });
+                    i++;
+                    continue;
+                }
+
+                throw new Error(`Carácter no reconocido: "${ch}" en la posición ${i + 1}.`);
+            }
+
+            tokens.push({ type: TOKEN_TYPES.EOF, value: '' });
+            return tokens;
+        }
+
+        function parseFormula(input) {
+            if (!input || !input.trim()) {
+                throw new Error('Escribe una proposición lógica para comenzar.');
+            }
+
+            const tokens = tokenize(input);
+            let pos = 0;
+
+            function peek() {
+                return tokens[pos];
+            }
+
+            function consume() {
+                return tokens[pos++];
+            }
+
+            // Bicondicional (menor precedencia)
+            function parseIff() {
+                let left = parseImp();
+                while (peek().type === TOKEN_TYPES.IFF) {
+                    consume();
+                    const right = parseImp();
+                    left = { type: 'IFF', left, right };
+                }
+                return left;
+            }
+
+            // Condicional (asociativo a la derecha)
+            function parseImp() {
+                const left = parseOr();
+                if (peek().type === TOKEN_TYPES.IMP) {
+                    consume();
+                    const right = parseImp();
+                    return { type: 'IMP', left, right };
+                }
+                return left;
+            }
+
+            // Disyunción
+            function parseOr() {
+                let left = parseAnd();
+                while (peek().type === TOKEN_TYPES.OR) {
+                    consume();
+                    const right = parseAnd();
+                    left = { type: 'OR', left, right };
+                }
+                return left;
+            }
+
+            // Conjunción
+            function parseAnd() {
+                let left = parseNot();
+                while (peek().type === TOKEN_TYPES.AND) {
+                    consume();
+                    const right = parseNot();
+                    left = { type: 'AND', left, right };
+                }
+                return left;
+            }
+
+            // Negación
+            function parseNot() {
+                if (peek().type === TOKEN_TYPES.NOT) {
+                    consume();
+                    const operand = parseNot();
+                    return { type: 'NOT', operand };
+                }
+                return parsePrimary();
+            }
+
+            // Primarios: Variables, Constantes o Paréntesis
+            function parsePrimary() {
+                const token = peek();
+
+                if (token.type === TOKEN_TYPES.VAR) {
+                    consume();
+                    return { type: 'VAR', name: token.value };
+                }
+
+                if (token.type === TOKEN_TYPES.CONST) {
+                    consume();
+                    return { type: 'CONST', value: token.value };
+                }
+
+                if (token.type === TOKEN_TYPES.LPAREN) {
+                    consume();
+                    if (peek().type === TOKEN_TYPES.RPAREN) {
+                        throw new Error('Los paréntesis vacíos "()" no son válidos.');
+                    }
+                    const expr = parseIff();
+                    if (peek().type !== TOKEN_TYPES.RPAREN) {
+                        throw new Error('Falta un paréntesis de cierre ")" en la expresión.');
+                    }
+                    consume();
+                    return expr;
+                }
+
+                if (token.type === TOKEN_TYPES.EOF) {
+                    throw new Error('La fórmula está incompleta al final; se esperaba una proposición o paréntesis.');
+                }
+
+                if (token.type === TOKEN_TYPES.RPAREN) {
+                    throw new Error('Paréntesis de cierre ")" inesperado.');
+                }
+
+                throw new Error(`Se esperaba una proposición (ej. p, q) y se encontró "${token.value}".`);
+            }
+
+            const ast = parseIff();
+
+            if (peek().type !== TOKEN_TYPES.EOF) {
+                const extra = peek();
+                if (extra.type === TOKEN_TYPES.VAR || extra.type === TOKEN_TYPES.LPAREN) {
+                    throw new Error(`Falta un operador lógico (∧, ∨, →, ↔) antes de "${extra.value}".`);
+                }
+                throw new Error(`Símbolo inesperado "${extra.value}" después de completar la fórmula.`);
+            }
+
+            return ast;
+        }
+
+        /**
+         * ============================================================================
+         * 2. EVALUACIÓN LÓGICA Y TRANSFORMACIÓN A FORMA NORMAL NEGADA (NNF)
+         * ============================================================================
+         */
+
+        // Extrae las variables únicas ordenadas alfabéticamente
+        function extractVariables(ast) {
+            const vars = new Set();
+            function walk(node) {
+                if (!node) return;
+                if (node.type === 'VAR') vars.add(node.name);
+                else if (node.type === 'NOT') walk(node.operand);
+                else if (node.left || node.right) {
+                    walk(node.left);
+                    walk(node.right);
+                }
+            }
+            walk(ast);
+            return Array.from(vars).sort();
+        }
+
+        // Evalúa el AST con un diccionario de valores de verdad { p: true, q: false }
+        function evaluateAST(node, env) {
+            switch (node.type) {
+                case 'CONST': return node.value;
+                case 'VAR': return Boolean(env[node.name]);
+                case 'NOT': return !evaluateAST(node.operand, env);
+                case 'AND': return evaluateAST(node.left, env) && evaluateAST(node.right, env);
+                case 'OR': return evaluateAST(node.left, env) || evaluateAST(node.right, env);
+                case 'IMP': return !evaluateAST(node.left, env) || evaluateAST(node.right, env);
+                case 'IFF': return evaluateAST(node.left, env) === evaluateAST(node.right, env);
+                default: return false;
+            }
+        }
+
+        // Convierte un AST a cadena legible con símbolos estándar
+        function astToString(node, parentPrec = 0) {
+            const precMap = { VAR: 6, CONST: 6, NOT: 5, AND: 4, OR: 3, IMP: 2, IFF: 1 };
+            const myPrec = precMap[node.type] || 0;
+
+            let str = '';
+            switch (node.type) {
+                case 'CONST':
+                    str = node.value ? '1' : '0';
+                    break;
+                case 'VAR':
+                    str = node.name;
+                    break;
+                case 'NOT':
+                    str = '¬' + astToString(node.operand, myPrec);
+                    break;
+                case 'AND':
+                    str = `${astToString(node.left, myPrec)} ∧ ${astToString(node.right, myPrec + 1)}`;
+                    break;
+                case 'OR':
+                    str = `${astToString(node.left, myPrec)} ∨ ${astToString(node.right, myPrec + 1)}`;
+                    break;
+                case 'IMP':
+                    str = `${astToString(node.left, myPrec + 1)} → ${astToString(node.right, myPrec)}`;
+                    break;
+                case 'IFF':
+                    str = `${astToString(node.left, myPrec)} ↔ ${astToString(node.right, myPrec + 1)}`;
+                    break;
+            }
+
+            if (myPrec < parentPrec) {
+                return `(${str})`;
+            }
+            return str;
+        }
+
+        /**
+         * Transforma el AST a Forma Normal Negada (NNF):
+         * - Elimina → usando: A → B ≡ ¬A ∨ B
+         * - Elimina ↔ usando: A ↔ B ≡ (A ∧ B) ∨ (¬A ∧ ¬B)
+         * - Empuja las negaciones (¬) hacia adentro usando Leyes de De Morgan y Doble Negación
+         *   de modo que solo queden interruptores directos (p) o negados (¬p) en serie (∧) y paralelo (∨).
+         */
+        function toNNF(node) {
+            // Paso 1: Eliminar → y ↔
+            function eliminateImplications(n) {
+                switch (n.type) {
+                    case 'VAR':
+                    case 'CONST':
+                        return n;
+                    case 'NOT':
+                        return { type: 'NOT', operand: eliminateImplications(n.operand) };
+                    case 'AND':
+                        return { type: 'AND', left: eliminateImplications(n.left), right: eliminateImplications(n.right) };
+                    case 'OR':
+                        return { type: 'OR', left: eliminateImplications(n.left), right: eliminateImplications(n.right) };
+                    case 'IMP': {
+                        const a = eliminateImplications(n.left);
+                        const b = eliminateImplications(n.right);
+                        return { type: 'OR', left: { type: 'NOT', operand: a }, right: b };
+                    }
+                    case 'IFF': {
+                        const a = eliminateImplications(n.left);
+                        const b = eliminateImplications(n.right);
+                        return {
+                            type: 'OR',
+                            left: { type: 'AND', left: a, right: b },
+                            right: {
+                                type: 'AND',
+                                left: { type: 'NOT', operand: a },
+                                right: { type: 'NOT', operand: b }
+                            }
+                        };
+                    }
+                }
+            }
+
+            // Paso 2: Empujar negaciones (De Morgan y Doble Negación)
+            function pushNegations(n) {
+                if (n.type === 'VAR' || n.type === 'CONST') return n;
+                if (n.type === 'AND') {
+                    return { type: 'AND', left: pushNegations(n.left), right: pushNegations(n.right) };
+                }
+                if (n.type === 'OR') {
+                    return { type: 'OR', left: pushNegations(n.left), right: pushNegations(n.right) };
+                }
+                if (n.type === 'NOT') {
+                    const inner = n.operand;
+                    if (inner.type === 'CONST') {
+                        return { type: 'CONST', value: !inner.value };
+                    }
+                    if (inner.type === 'VAR') {
+                        return { type: 'NOT', operand: inner };
+                    }
+                    if (inner.type === 'NOT') {
+                        // ¬(¬A) ≡ A
+                        return pushNegations(inner.operand);
+                    }
+                    if (inner.type === 'AND') {
+                        // ¬(A ∧ B) ≡ ¬A ∨ ¬B
+                        return pushNegations({
+                            type: 'OR',
+                            left: { type: 'NOT', operand: inner.left },
+                            right: { type: 'NOT', operand: inner.right }
+                        });
+                    }
+                    if (inner.type === 'OR') {
+                        // ¬(A ∨ B) ≡ ¬A ∧ ¬B
+                        return pushNegations({
+                            type: 'AND',
+                            left: { type: 'NOT', operand: inner.left },
+                            right: { type: 'NOT', operand: inner.right }
+                        });
+                    }
+                }
+                return n;
+            }
+
+            const noImp = eliminateImplications(node);
+            return pushNegations(noImp);
+        }
+
+        // Aplana cadenas asociativas de AND y OR para dibujar ramas paralelas o en serie limpias
+        function flattenNNF(node) {
+            if (node.type === 'AND') {
+                const items = [];
+                function collectAnd(n) {
+                    if (n.type === 'AND') {
+                        collectAnd(n.left);
+                        collectAnd(n.right);
+                    } else {
+                        items.push(flattenNNF(n));
+                    }
+                }
+                collectAnd(node);
+                return { type: 'SERIES', items };
+            }
+            if (node.type === 'OR') {
+                const branches = [];
+                function collectOr(n) {
+                    if (n.type === 'OR') {
+                        collectOr(n.left);
+                        collectOr(n.right);
+                    } else {
+                        branches.push(flattenNNF(n));
+                    }
+                }
+                collectOr(node);
+                return { type: 'PARALLEL', branches };
+            }
+            if (node.type === 'NOT' && node.operand.type === 'VAR') {
+                return { type: 'SWITCH', varName: node.operand.name, negated: true };
+            }
+            if (node.type === 'VAR') {
+                return { type: 'SWITCH', varName: node.name, negated: false };
+            }
+            if (node.type === 'CONST') {
+                return { type: 'CONST_SWITCH', value: node.value };
+            }
+            return node;
+        }
+
+        /**
+         * ============================================================================
+         * 3. RENDERIZADOR SVG MODO 1: CIRCUITO DE INTERRUPTORES (SERIE Y PARALELO)
+         * ============================================================================
+         */
+        function renderSwitchCircuitSVG(ast, env) {
+            const nnfAst = toNNF(ast);
+            const layoutTree = flattenNNF(nnfAst);
+
+            const SWITCH_W = 86;
+            const SWITCH_H = 54;
+            const SERIES_GAP = 16;
+            const PARALLEL_GAP_Y = 22;
+            const BRANCH_PAD_X = 28;
+
+            // 1. Medir recursivamente dimensiones y estado lógico de cada bloque
+            function measure(node) {
+                if (node.type === 'SWITCH') {
+                    const varVal = Boolean(env[node.varName]);
+                    const closed = node.negated ? !varVal : varVal;
+                    return {
+                        node,
+                        w: SWITCH_W,
+                        h: SWITCH_H,
+                        active: closed
+                    };
+                }
+                if (node.type === 'CONST_SWITCH') {
+                    return {
+                        node,
+                        w: SWITCH_W,
+                        h: SWITCH_H,
+                        active: Boolean(node.value)
+                    };
+                }
+                if (node.type === 'SERIES') {
+                    const children = node.items.map(measure);
+                    const w = children.reduce((acc, c) => acc + c.w, 0) + SERIES_GAP * (children.length - 1);
+                    const h = Math.max(...children.map(c => c.h));
+                    const active = children.every(c => c.active);
+                    return { node, children, w, h, active };
+                }
+                if (node.type === 'PARALLEL') {
+                    const children = node.branches.map(measure);
+                    const innerW = Math.max(...children.map(c => c.w));
+                    const w = innerW + BRANCH_PAD_X * 2;
+                    const h = children.reduce((acc, c) => acc + c.h, 0) + PARALLEL_GAP_Y * (children.length - 1);
+                    const active = children.some(c => c.active);
+                    return { node, children, w, h, innerW, active };
+                }
+            }
+
+            const measured = measure(layoutTree);
+            const totalResult = measured.active;
+
+            // Márgenes para Fuente (Batería) a la izquierda y Bombillo a la derecha
+            const LEFT_SOURCE_W = 115;
+            const RIGHT_BULB_W = 115;
+            const TOP_PAD = 30;
+            const BOTTOM_PAD = 65; // Espacio para el cable de retorno inferior
+
+            const svgW = Math.max(460, LEFT_SOURCE_W + measured.w + RIGHT_BULB_W);
+            const circuitCenterY = TOP_PAD + measured.h / 2;
+            const bottomWireY = TOP_PAD + measured.h + 38;
+            const svgH = bottomWireY + 28;
+
+            let svgElements = [];
+
+            // Helper para trazar línea de cable
+            function wire(x1, y1, x2, y2, isEnergized) {
+                const cls = isEnergized ? 'wire-active wire-active-animated' : 'wire-inactive';
+                svgElements.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${cls}" stroke-linecap="round" />`);
+            }
+
+            // 2. Dibujar recursivamente los componentes
+            // energizedIn: indica si llega corriente desde el terminal izquierdo hasta este bloque
+            function drawBlock(m, x, centerY, energizedIn) {
+                const { node } = m;
+
+                if (node.type === 'SWITCH') {
+                    const isClosed = m.active;
+                    const outEnergized = energizedIn && isClosed;
+                    const label = node.negated ? `¬${node.varName}` : node.varName;
+
+                    const leftTermX = x + 16;
+                    const rightTermX = x + SWITCH_W - 16;
+
+                    // Cable entrada hasta terminal izquierdo
+                    wire(x, centerY, leftTermX, centerY, energizedIn);
+
+                    // Cable salida desde terminal derecho
+                    wire(rightTermX, centerY, x + SWITCH_W, centerY, outEnergized);
+
+                    // Grupo interactivo del interruptor (clic para conmutar variable)
+                    svgElements.push(`<g class="cursor-pointer group" onclick="toggleVariable('${node.varName}')" title="Clic para alternar '${node.varName}'">`);
+                    // Área transparente ampliada para fácil clic/toque
+                    svgElements.push(`<rect x="${x + 4}" y="${centerY - 26}" width="${SWITCH_W - 8}" height="52" fill="transparent" />`);
+
+                    // Palanca del interruptor
+                    const bladeAngle = isClosed ? 0 : -28;
+                    const bladeStroke = isClosed
+                        ? (energizedIn ? '#10b981' : '#3b82f6')
+                        : '#ef4444';
+
+                    svgElements.push(`
+                        <line x1="${leftTermX}" y1="${centerY}" x2="${rightTermX}" y2="${centerY}"
+                              stroke="${bladeStroke}" stroke-width="3.2" stroke-linecap="round"
+                              class="switch-blade"
+                              transform="rotate(${bladeAngle} ${leftTermX} ${centerY})" />
+                    `);
+
+                    // Contactos circulares
+                    svgElements.push(`<circle cx="${leftTermX}" cy="${centerY}" r="4" fill="#ffffff" stroke="${energizedIn ? '#10b981' : '#64748b'}" stroke-width="2.2" />`);
+                    svgElements.push(`<circle cx="${rightTermX}" cy="${centerY}" r="4" fill="#ffffff" stroke="${outEnergized ? '#10b981' : '#64748b'}" stroke-width="2.2" />`);
+
+                    // Etiqueta de la variable (p, ¬q, etc.)
+                    const badgeBg = isClosed ? 'fill-emerald-100 dark:fill-emerald-950' : 'fill-slate-100 dark:fill-slate-800';
+                    const textFill = isClosed ? '#059669' : '#64748b';
+                    svgElements.push(`
+                        <text x="${x + SWITCH_W / 2}" y="${centerY + 22}" text-anchor="middle"
+                              font-family="JetBrains Mono, monospace" font-weight="700" font-size="14"
+                              fill="${isClosed ? '#10b981' : '#94a3b8'}">${label}</text>
+                    `);
+                    svgElements.push(`</g>`);
+                    return;
+                }
+
+                if (node.type === 'CONST_SWITCH') {
+                    const isClosed = m.active;
+                    const outEnergized = energizedIn && isClosed;
+                    const leftTermX = x + 16;
+                    const rightTermX = x + SWITCH_W - 16;
+                    wire(x, centerY, leftTermX, centerY, energizedIn);
+                    wire(rightTermX, centerY, x + SWITCH_W, centerY, outEnergized);
+                    if (isClosed) {
+                        wire(leftTermX, centerY, rightTermX, centerY, outEnergized);
+                    }
+                    svgElements.push(`<circle cx="${leftTermX}" cy="${centerY}" r="3.5" fill="#64748b" />`);
+                    svgElements.push(`<circle cx="${rightTermX}" cy="${centerY}" r="3.5" fill="#64748b" />`);
+                    svgElements.push(`<text x="${x + SWITCH_W / 2}" y="${centerY + 21}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13" fill="#64748b">${node.value ? '1 (V)' : '0 (F)'}</text>`);
+                    return;
+                }
+
+                if (node.type === 'SERIES') {
+                    let curX = x;
+                    let curEnergized = energizedIn;
+                    m.children.forEach((child, idx) => {
+                        drawBlock(child, curX, centerY, curEnergized);
+                        curEnergized = curEnergized && child.active;
+                        if (idx < m.children.length - 1) {
+                            wire(curX + child.w, centerY, curX + child.w + SERIES_GAP, centerY, curEnergized);
+                        }
+                        curX += child.w + SERIES_GAP;
+                    });
+                    return;
+                }
+
+                if (node.type === 'PARALLEL') {
+                    const leftBusX = x + BRANCH_PAD_X;
+                    const rightBusX = x + m.w - BRANCH_PAD_X;
+                    const outEnergized = energizedIn && m.active;
+
+                    // Cable de entrada al nodo divisor izquierdo
+                    wire(x, centerY, leftBusX, centerY, energizedIn);
+
+                    // Calcular posiciones Y de cada rama
+                    let curY = centerY - m.h / 2;
+                    const branchCenters = m.children.map(child => {
+                        const bc = curY + child.h / 2;
+                        curY += child.h + PARALLEL_GAP_Y;
+                        return bc;
+                    });
+
+                    const topY = branchCenters[0];
+                    const botY = branchCenters[branchCenters.length - 1];
+
+                    // Barra vertical izquierda (distribuye energía a todas las ramas)
+                    wire(leftBusX, topY, leftBusX, botY, energizedIn);
+
+                    // Barra vertical derecha (recolecta salida)
+                    wire(rightBusX, topY, rightBusX, botY, outEnergized);
+
+                    // Nodos de unión
+                    svgElements.push(`<circle cx="${leftBusX}" cy="${centerY}" r="3.5" fill="${energizedIn ? '#10b981' : '#64748b'}" />`);
+                    svgElements.push(`<circle cx="${rightBusX}" cy="${centerY}" r="3.5" fill="${outEnergized ? '#10b981' : '#64748b'}" />`);
+
+                    // Dibujar cada rama horizontal
+                    m.children.forEach((child, idx) => {
+                        const bY = branchCenters[idx];
+                        const branchStartX = leftBusX + (m.innerW - child.w) / 2;
+                        const branchEndX = branchStartX + child.w;
+                        const branchOutEnergized = energizedIn && child.active;
+
+                        // Cable desde barra izquierda hasta inicio del sub-bloque
+                        wire(leftBusX, bY, branchStartX, bY, energizedIn);
+                        // Sub-bloque
+                        drawBlock(child, branchStartX, bY, energizedIn);
+                        // Cable desde fin del sub-bloque hasta barra derecha
+                        wire(branchEndX, bY, rightBusX, bY, branchOutEnergized);
+                    });
+
+                    // Cable de salida desde nodo recolector derecho
+                    wire(rightBusX, centerY, x + m.w, centerY, outEnergized);
+                    return;
+                }
+            }
+
+            const startCircuitX = LEFT_SOURCE_W;
+            const endCircuitX = startCircuitX + measured.w;
+
+            // Dibujar circuito principal (siempre entra energía desde el polo positivo de la fuente)
+            drawBlock(measured, startCircuitX, circuitCenterY, true);
+
+            // --- FUENTE DE ENERGÍA (BATERÍA IZQUIERDA) ---
+            const battX = 48;
+            const battMidY = (circuitCenterY + bottomWireY) / 2;
+            // Cable superior desde batería hasta inicio del circuito (siempre activo +)
+            wire(battX, battMidY - 16, battX, circuitCenterY, true);
+            wire(battX, circuitCenterY, startCircuitX, circuitCenterY, true);
+
+            // Símbolo de Batería (placas + y -)
+            svgElements.push(`
+                <g>
+                    <line x1="${battX - 16}" y1="${battMidY - 16}" x2="${battX + 16}" y2="${battMidY - 16}" stroke="#10b981" stroke-width="3.5" stroke-linecap="round"/>
+                    <line x1="${battX - 9}" y1="${battMidY - 6}" x2="${battX + 9}" y2="${battMidY - 6}" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/>
+                    <line x1="${battX - 16}" y1="${battMidY + 4}" x2="${battX + 16}" y2="${battMidY + 4}" stroke="#10b981" stroke-width="3.5" stroke-linecap="round"/>
+                    <line x1="${battX - 9}" y1="${battMidY + 14}" x2="${battX + 9}" y2="${battMidY + 14}" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/>
+                    <text x="${battX - 24}" y="${battMidY - 12}" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13" fill="#10b981">+</text>
+                    <text x="${battX - 24}" y="${battMidY + 18}" font-family="JetBrains Mono, monospace" font-weight="700" font-size="13" fill="#64748b">−</text>
+                    <text x="${battX}" y="${battMidY + 34}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="600" font-size="10" fill="#64748b">FUENTE</text>
+                </g>
+            `);
+
+            // --- RECEPTOR / BOMBILLO (DERECHA) ---
+            const bulbX = endCircuitX + 58;
+            // Cable desde fin del circuito hasta bombillo
+            wire(endCircuitX, circuitCenterY, bulbX, circuitCenterY, totalResult);
+            wire(bulbX, circuitCenterY, bulbX, battMidY - 18, totalResult);
+
+            // Cable de retorno inferior (cierra el circuito hacia el polo negativo)
+            wire(bulbX, battMidY + 18, bulbX, bottomWireY, totalResult);
+            wire(bulbX, bottomWireY, battX, bottomWireY, totalResult);
+            wire(battX, bottomWireY, battX, battMidY + 14, totalResult);
+
+            // Dibujo del Bombillo
+            const bulbFill = totalResult ? '#facc15' : '#e2e8f0';
+            const bulbStroke = totalResult ? '#eab308' : '#94a3b8';
+            const bulbClass = totalResult ? 'bulb-glow' : '';
+
+            svgElements.push(`
+                <g class="${bulbClass}">
+                    <circle cx="${bulbX}" cy="${battMidY}" r="18" fill="${bulbFill}" stroke="${bulbStroke}" stroke-width="2.5" />
+                    <!-- Filamento interno -->
+                    <path d="M ${bulbX - 6} ${battMidY + 6} L ${bulbX - 3} ${battMidY - 3} L ${bulbX} ${battMidY + 2} L ${bulbX + 3} ${battMidY - 3} L ${bulbX + 6} ${battMidY + 6}"
+                          fill="none" stroke="${totalResult ? '#854d0e' : '#64748b'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <text x="${bulbX}" y="${battMidY + 34}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="${totalResult ? '#eab308' : '#64748b'}">
+                        ${totalResult ? 'SALIDA: V' : 'SALIDA: F'}
+                    </text>
+                </g>
+            `);
+
+            return `<svg id="circuit-svg" xmlns="http://www.w3.org/2000/svg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" class="max-w-none">${svgElements.join('')}</svg>`;
+        }
+
+        /**
+         * ============================================================================
+         * 4. RENDERIZADOR SVG MODO 2: COMPUERTAS LÓGICAS DIGITALES (IEEE / ANSI)
+         * ============================================================================
+         */
+        function renderLogicGatesSVG(ast, env) {
+            // Convertimos implicaciones y bicondicionales para poder dibujar con compuertas estándar (AND, OR, NOT, XNOR)
+            function prepareGateAST(node) {
+                if (node.type === 'VAR' || node.type === 'CONST') return node;
+                if (node.type === 'NOT') return { type: 'NOT', operand: prepareGateAST(node.operand) };
+                if (node.type === 'AND') return { type: 'AND', left: prepareGateAST(node.left), right: prepareGateAST(node.right) };
+                if (node.type === 'OR') return { type: 'OR', left: prepareGateAST(node.left), right: prepareGateAST(node.right) };
+                if (node.type === 'IMP') {
+                    return {
+                        type: 'OR',
+                        left: { type: 'NOT', operand: prepareGateAST(node.left) },
+                        right: prepareGateAST(node.right)
+                    };
+                }
+                if (node.type === 'IFF') {
+                    return {
+                        type: 'XNOR',
+                        left: prepareGateAST(node.left),
+                        right: prepareGateAST(node.right)
+                    };
+                }
+                return node;
+            }
+
+            const gateAST = prepareGateAST(ast);
+
+            const LEVEL_GAP_X = 115;
+            const LEAF_GAP_Y = 56;
+            const GATE_W = 54;
+            const GATE_H = 40;
+
+            // Medir árbol de compuertas
+            function layoutGateTree(node) {
+                if (node.type === 'VAR') {
+                    const val = Boolean(env[node.name]);
+                    return { node, h: LEAF_GAP_Y, depth: 0, val };
+                }
+                if (node.type === 'CONST') {
+                    return { node, h: LEAF_GAP_Y, depth: 0, val: Boolean(node.value) };
+                }
+                if (node.type === 'NOT') {
+                    const child = layoutGateTree(node.operand);
+                    return {
+                        node,
+                        children: [child],
+                        h: Math.max(LEAF_GAP_Y, child.h),
+                        depth: child.depth + 1,
+                        val: !child.val
+                    };
+                }
+                // Binarios: AND, OR, XNOR
+                const left = layoutGateTree(node.left);
+                const right = layoutGateTree(node.right);
+                let val = false;
+                if (node.type === 'AND') val = left.val && right.val;
+                if (node.type === 'OR') val = left.val || right.val;
+                if (node.type === 'XNOR') val = left.val === right.val;
+
+                return {
+                    node,
+                    children: [left, right],
+                    h: left.h + right.h,
+                    depth: Math.max(left.depth, right.depth) + 1,
+                    val
+                };
+            }
+
+            const tree = layoutGateTree(gateAST);
+            const maxDepth = Math.max(1, tree.depth);
+            const LEFT_MARGIN = 75;
+            const RIGHT_MARGIN = 115;
+            const TOP_MARGIN = 25;
+
+            const svgW = Math.max(460, LEFT_MARGIN + maxDepth * LEVEL_GAP_X + RIGHT_MARGIN);
+            const svgH = Math.max(220, tree.h + TOP_MARGIN * 2);
+
+            let elements = [];
+
+            function drawOrthogonalWire(x1, y1, x2, y2, active) {
+                const cls = active ? 'wire-active wire-active-animated' : 'wire-inactive';
+                if (Math.abs(y1 - y2) < 1) {
+                    elements.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${cls}" stroke-linecap="round"/>`);
+                } else {
+                    const midX = x1 + (x2 - x1) * 0.5;
+                    elements.push(`<path d="M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}" fill="none" class="${cls}" stroke-linejoin="round" stroke-linecap="round"/>`);
+                }
+            }
+
+            // Dibujar formas estándar de compuertas
+            function drawGateShape(type, cx, cy, active) {
+                const strokeColor = active ? '#10b981' : '#64748b';
+                const fillClass = 'fill-white dark:fill-slate-800';
+                const x = cx - GATE_W / 2;
+                const y = cy - GATE_H / 2;
+
+                if (type === 'AND') {
+                    elements.push(`
+                        <g>
+                            <path d="M ${x} ${y} L ${x + 26} ${y} A 20 20 0 0 1 ${x + 26} ${y + GATE_H} L ${x} ${y + GATE_H} Z"
+                                  class="${fillClass}" stroke="${strokeColor}" stroke-width="2.5"/>
+                            <text x="${cx - 4}" y="${cy + 4}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="10" fill="${strokeColor}">AND</text>
+                        </g>
+                    `);
+                    return { inX: x, outX: x + 46 };
+                }
+
+                if (type === 'OR' || type === 'XNOR') {
+                    const offset = type === 'XNOR' ? 5 : 0;
+                    if (type === 'XNOR') {
+                        elements.push(`<path d="M ${x - 6} ${y} Q ${x + 4} ${cy} ${x - 6} ${y + GATE_H}" fill="none" stroke="${strokeColor}" stroke-width="2.5"/>`);
+                    }
+                    elements.push(`
+                        <g>
+                            <path d="M ${x} ${y} Q ${x + 12} ${cy} ${x} ${y + GATE_H} Q ${x + 32} ${y + GATE_H} ${x + GATE_W - 6} ${cy} Q ${x + 32} ${y} ${x} ${y} Z"
+                                  class="${fillClass}" stroke="${strokeColor}" stroke-width="2.5"/>
+                            <text x="${cx - 2}" y="${cy + 3.5}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="9.5" fill="${strokeColor}">${type}</text>
+                        </g>
+                    `);
+                    if (type === 'XNOR') {
+                        elements.push(`<circle cx="${x + GATE_W - 1}" cy="${cy}" r="4.5" class="${fillClass}" stroke="${strokeColor}" stroke-width="2.2"/>`);
+                        return { inX: x - 2, outX: x + GATE_W + 4 };
+                    }
+                    return { inX: x + 4, outX: x + GATE_W - 6 };
+                }
+
+                if (type === 'NOT') {
+                    const triW = 34;
+                    const triH = 30;
+                    const tx = cx - triW / 2 - 3;
+                    const ty = cy - triH / 2;
+                    elements.push(`
+                        <g>
+                            <polygon points="${tx},${ty} ${tx + triW},${cy} ${tx},${ty + triH}"
+                                     class="${fillClass}" stroke="${strokeColor}" stroke-width="2.5" stroke-linejoin="round"/>
+                            <circle cx="${tx + triW + 5}" cy="${cy}" r="4.5" class="${fillClass}" stroke="${strokeColor}" stroke-width="2.2"/>
+                            <text x="${tx + 11}" y="${cy + 3}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="8.5" fill="${strokeColor}">NOT</text>
+                        </g>
+                    `);
+                    return { inX: tx, outX: tx + triW + 10 };
+                }
+            }
+
+            // Recorrido recursivo de posicionamiento
+            function renderNode(item, topY, levelFromRight) {
+                const centerY = topY + item.h / 2;
+                const colIndex = maxDepth - levelFromRight;
+                const centerX = LEFT_MARGIN + colIndex * LEVEL_GAP_X;
+
+                if (item.node.type === 'VAR') {
+                    const isTrue = item.val;
+                    const badgeFill = isTrue ? '#10b981' : '#64748b';
+                    elements.push(`
+                        <g class="cursor-pointer" onclick="toggleVariable('${item.node.name}')" title="Clic para alternar '${item.node.name}'">
+                            <rect x="${centerX - 36}" y="${centerY - 15}" width="42" height="30" rx="8"
+                                  fill="${isTrue ? '#ecfdf5' : '#f1f5f9'}" stroke="${badgeFill}" stroke-width="2"/>
+                            <text x="${centerX - 15}" y="${centerY + 5}" text-anchor="middle"
+                                  font-family="JetBrains Mono, monospace" font-weight="700" font-size="14" fill="${badgeFill}">
+                                ${item.node.name}
+                            </text>
+                        </g>
+                    `);
+                    return { outX: centerX + 6, outY: centerY, val: item.val };
+                }
+
+                if (item.node.type === 'CONST') {
+                    const isTrue = item.val;
+                    const badgeFill = isTrue ? '#10b981' : '#64748b';
+                    elements.push(`
+                        <g>
+                            <rect x="${centerX - 36}" y="${centerY - 15}" width="42" height="30" rx="8"
+                                  fill="${isTrue ? '#ecfdf5' : '#f1f5f9'}" stroke="${badgeFill}" stroke-width="2"/>
+                            <text x="${centerX - 15}" y="${centerY + 5}" text-anchor="middle"
+                                  font-family="JetBrains Mono, monospace" font-weight="700" font-size="14" fill="${badgeFill}">
+                                ${isTrue ? '1' : '0'}
+                            </text>
+                        </g>
+                    `);
+                    return { outX: centerX + 6, outY: centerY, val: item.val };
+                }
+
+                const ports = drawGateShape(item.node.type, centerX, centerY, item.val);
+
+                if (item.node.type === 'NOT') {
+                    const childOut = renderNode(item.children[0], topY, levelFromRight + 1);
+                    drawOrthogonalWire(childOut.outX, childOut.outY, ports.inX, centerY, childOut.val);
+                } else {
+                    const leftItem = item.children[0];
+                    const rightItem = item.children[1];
+                    const leftOut = renderNode(leftItem, topY, levelFromRight + 1);
+                    const rightOut = renderNode(rightItem, topY + leftItem.h, levelFromRight + 1);
+
+                    drawOrthogonalWire(leftOut.outX, leftOut.outY, ports.inX, centerY - 10, leftOut.val);
+                    drawOrthogonalWire(rightOut.outX, rightOut.outY, ports.inX, centerY + 10, rightOut.val);
+                }
+
+                return { outX: ports.outX, outY: centerY, val: item.val };
+            }
+
+            const rootOut = renderNode(tree, TOP_MARGIN, 0);
+
+            // LED / Salida final a la derecha
+            const ledX = rootOut.outX + 58;
+            drawOrthogonalWire(rootOut.outX, rootOut.outY, ledX - 18, rootOut.outY, rootOut.val);
+
+            const ledFill = rootOut.val ? '#10b981' : '#cbd5e1';
+            const ledStroke = rootOut.val ? '#059669' : '#64748b';
+            elements.push(`
+                <g class="${rootOut.val ? 'bulb-glow' : ''}">
+                    <circle cx="${ledX}" cy="${rootOut.outY}" r="18" fill="${ledFill}" stroke="${ledStroke}" stroke-width="2.5"/>
+                    <text x="${ledX}" y="${rootOut.outY + 5}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-size="14" fill="${rootOut.val ? '#ffffff' : '#334155'}">
+                        ${rootOut.val ? '1' : '0'}
+                    </text>
+                    <text x="${ledX}" y="${rootOut.outY + 33}" text-anchor="middle" font-family="Inter, sans-serif" font-weight="700" font-size="11" fill="${rootOut.val ? '#10b981' : '#64748b'}">
+                        ${rootOut.val ? 'SALIDA: V' : 'SALIDA: F'}
+                    </text>
+                </g>
+            `);
+
+            return `<svg id="circuit-svg" xmlns="http://www.w3.org/2000/svg" width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" class="max-w-none">${elements.join('')}</svg>`;
+        }
+
+        /**
+         * ============================================================================
+         * 5. ESTADO DE LA APLICACIÓN Y CONTROLADORES DE INTERFAZ
+         * ============================================================================
+         */
+        const state = {
+            formula: '(p ∧ q) ∨ r',
+            ast: null,
+            variables: ['p', 'q', 'r'],
+            env: { p: false, q: false, r: false },
+            mode: 'switches', // 'switches' | 'gates'
+            zoom: 1.0
+        };
+
+        // Referencias DOM
+        const dom = {
+            input: document.getElementById('formula-input'),
+            errorBanner: document.getElementById('error-banner'),
+            errorText: document.getElementById('error-text'),
+            switchesContainer: document.getElementById('switches-container'),
+            outputCard: document.getElementById('output-card'),
+            outputStatusText: document.getElementById('output-status-text'),
+            outputStatusDesc: document.getElementById('output-status-desc'),
+            outputBulbWrapper: document.getElementById('output-bulb-wrapper'),
+            outputBulbSvg: document.getElementById('output-bulb-svg'),
+            svgContainer: document.getElementById('svg-container'),
+            eqBanner: document.getElementById('equivalence-banner'),
+            eqOriginal: document.getElementById('eq-original'),
+            eqTransformed: document.getElementById('eq-transformed'),
+            tabSwitches: document.getElementById('tab-switches'),
+            tabGates: document.getElementById('tab-gates'),
+            legendSwitchesHint: document.getElementById('legend-switches-hint'),
+            ttHead: document.getElementById('truth-table-head'),
+            ttBody: document.getElementById('truth-table-body'),
+            varsCountBadge: document.getElementById('vars-count-badge'),
+            classBadge: document.getElementById('classification-badge'),
+            classDot: document.getElementById('classification-dot'),
+            classText: document.getElementById('classification-text'),
+            zoomLevel: document.getElementById('zoom-level')
+        };
+
+        // Alternar valor de una variable (llamada desde botones o clics en SVG)
+        window.toggleVariable = function(varName) {
+            state.env[varName] = !state.env[varName];
+            renderAll();
+        };
+
+        // Asignar fila específica desde la tabla de verdad
+        window.applyTruthRow = function(rowEnv) {
+            Object.assign(state.env, rowEnv);
+            renderAll();
+        };
+
+        // Procesar nueva fórmula
+        function updateFormula(rawFormula) {
+            state.formula = rawFormula;
+            try {
+                const ast = parseFormula(rawFormula);
+                const vars = extractVariables(ast);
+
+                if (vars.length > 7) {
+                    throw new Error('Por rendimiento visual, el máximo permitido es de 7 variables proposicionales.');
+                }
+
+                state.ast = ast;
+                state.variables = vars;
+
+                // Preservar valores existentes de variables y poner en false las nuevas
+                const newEnv = {};
+                vars.forEach(v => {
+                    newEnv[v] = state.env[v] !== undefined ? state.env[v] : false;
+                });
+                state.env = newEnv;
+
+                dom.errorBanner.classList.add('hidden');
+                dom.input.classList.remove('border-rose-500', 'dark:border-rose-500');
+                renderAll();
+            } catch (err) {
+                dom.errorText.textContent = err.message;
+                dom.errorBanner.classList.remove('hidden');
+                dom.input.classList.add('border-rose-500', 'dark:border-rose-500');
+            }
+        }
+
+        // Renderizar interruptores interactivos
+        function renderSwitchesPanel() {
+            if (state.variables.length === 0) {
+                dom.switchesContainer.innerHTML = `<span class="text-xs text-slate-400 italic">La expresión es constante (no contiene variables proposicionales).</span>`;
+                return;
+            }
+
+            dom.switchesContainer.innerHTML = state.variables.map(v => {
+                const isOn = Boolean(state.env[v]);
+                const cardStyle = isOn
+                    ? 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-600 shadow-sm shadow-emerald-500/10'
+                    : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600';
+
+                const pillStyle = isOn
+                    ? 'bg-emerald-500 text-white'
+                    : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300';
+
+                return `
+                    <button type="button" onclick="toggleVariable('${v}')"
+                            class="flex items-center gap-3 px-4 py-2.5 rounded-xl border-2 transition-all duration-150 cursor-pointer ${cardStyle}">
+                        <span class="font-mono text-lg font-extrabold ${isOn ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-700 dark:text-slate-200'}">${v}</span>
+                        <div class="flex flex-col items-start">
+                            <span class="px-2 py-0.5 rounded-md text-xs font-mono font-bold transition-colors ${pillStyle}">
+                                ${isOn ? 'V (1)' : 'F (0)'}
+                            </span>
+                            <span class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                ${isOn ? 'Cerrado' : 'Abierto'}
+                            </span>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // Renderizar tarjeta de salida (Bombillo)
+        function renderOutputStatus() {
+            if (!state.ast) return;
+            const result = evaluateAST(state.ast, state.env);
+
+            if (result) {
+                dom.outputCard.classList.add('border-amber-400', 'dark:border-amber-500/70', 'bg-amber-50/30', 'dark:bg-amber-950/10');
+                dom.outputStatusText.textContent = 'ENCENDIDO (V)';
+                dom.outputStatusText.className = 'text-xl sm:text-2xl font-extrabold text-emerald-600 dark:text-emerald-400';
+                dom.outputStatusDesc.textContent = 'Circuito cerrado: la proposición es Verdadera.';
+                dom.outputBulbWrapper.className = 'w-16 h-16 rounded-2xl bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center shadow-lg shadow-amber-400/30 transition-all duration-300';
+                dom.outputBulbSvg.className = 'w-10 h-10 text-amber-400 bulb-glow transition-all duration-300';
+            } else {
+                dom.outputCard.classList.remove('border-amber-400', 'dark:border-amber-500/70', 'bg-amber-50/30', 'dark:bg-amber-950/10');
+                dom.outputStatusText.textContent = 'APAGADO (F)';
+                dom.outputStatusText.className = 'text-xl sm:text-2xl font-extrabold text-slate-400 dark:text-slate-500';
+                dom.outputStatusDesc.textContent = 'Circuito abierto: la proposición es Falsa.';
+                dom.outputBulbWrapper.className = 'w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center transition-all duration-300';
+                dom.outputBulbSvg.className = 'w-10 h-10 text-slate-400 dark:text-slate-600 transition-all duration-300';
+            }
+        }
+
+        // Renderizar SVG según el modo activo
+        function renderCircuitCanvas() {
+            if (!state.ast) return;
+
+            const originalStr = astToString(state.ast);
+            const nnfStr = astToString(toNNF(state.ast));
+
+            // Mostrar aviso de equivalencia si la fórmula se transformó para interruptores
+            if (state.mode === 'switches' && originalStr !== nnfStr) {
+                dom.eqOriginal.textContent = originalStr;
+                dom.eqTransformed.textContent = nnfStr;
+                dom.eqBanner.classList.remove('hidden');
+            } else {
+                dom.eqBanner.classList.add('hidden');
+            }
+
+            if (state.mode === 'switches') {
+                dom.svgContainer.innerHTML = renderSwitchCircuitSVG(state.ast, state.env);
+                dom.legendSwitchesHint.classList.remove('hidden');
+            } else {
+                dom.svgContainer.innerHTML = renderLogicGatesSVG(state.ast, state.env);
+                dom.legendSwitchesHint.classList.add('hidden');
+            }
+
+            dom.svgContainer.style.transform = `scale(${state.zoom})`;
+            dom.zoomLevel.textContent = `${Math.round(state.zoom * 100)}%`;
+        }
+
+        // Generar Tabla de Verdad y Clasificación (Tautología / Contradicción / Contingencia)
+        function renderTruthTable() {
+            if (!state.ast) return;
+            const vars = state.variables;
+            const numRows = Math.pow(2, vars.length);
+            const formulaDisplay = astToString(state.ast);
+
+            dom.varsCountBadge.textContent = `${vars.length} ${vars.length === 1 ? 'variable' : 'variables'} • ${numRows} ${numRows === 1 ? 'fila' : 'filas'}`;
+
+            // Encabezado
+            dom.ttHead.innerHTML = `
+                <tr>
+                    ${vars.map(v => `<th class="py-3 px-4 font-bold border-b border-slate-200 dark:border-slate-700">${v}</th>`).join('')}
+                    <th class="py-3 px-6 font-bold text-blue-600 dark:text-blue-400 border-b border-l border-slate-200 dark:border-slate-700 bg-blue-50/50 dark:bg-blue-950/30">
+                        ${formulaDisplay}
+                    </th>
+                </tr>
+            `;
+
+            let trueCount = 0;
+            const rowsHtml = [];
+
+            for (let i = 0; i < numRows; i++) {
+                const rowEnv = {};
+                // Orden estándar de tablas de verdad: de V...V hasta F...F
+                vars.forEach((v, idx) => {
+                    const bit = (numRows - 1 - i) >> (vars.length - 1 - idx) & 1;
+                    rowEnv[v] = Boolean(bit);
+                });
+
+                const res = evaluateAST(state.ast, rowEnv);
+                if (res) trueCount++;
+
+                // Verificar si coincide con el estado actual
+                const isCurrent = vars.every(v => Boolean(state.env[v]) === rowEnv[v]);
+                const rowClass = isCurrent
+                    ? 'bg-blue-50 dark:bg-blue-900/40 font-bold ring-1 ring-inset ring-blue-400 dark:ring-blue-500'
+                    : 'hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer';
+
+                const rowEnvJson = JSON.stringify(rowEnv).replace(/"/g, '&quot;');
+
+                rowsHtml.push(`
+                    <tr class="${rowClass} transition-colors" onclick="applyTruthRow(${rowEnvJson})" title="Clic para cargar estos valores en los interruptores">
+                        ${vars.map(v => {
+                            const val = rowEnv[v];
+                            return `<td class="py-2.5 px-4 ${val ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-500 dark:text-slate-400'}">${val ? 'V' : 'F'}</td>`;
+                        }).join('')}
+                        <td class="py-2.5 px-6 border-l border-slate-200 dark:border-slate-800 ${res ? 'text-emerald-600 dark:text-emerald-400 font-extrabold bg-emerald-50/40 dark:bg-emerald-950/20' : 'text-rose-500 dark:text-rose-400 font-semibold'}">
+                            ${res ? 'V' : 'F'}
+                        </td>
+                    </tr>
+                `);
+            }
+
+            dom.ttBody.innerHTML = rowsHtml.join('');
+
+            // Actualizar badge de clasificación
+            if (trueCount === numRows) {
+                dom.classBadge.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center gap-2';
+                dom.classDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+                dom.classText.textContent = 'Tautología (Siempre Verdadera)';
+            } else if (trueCount === 0) {
+                dom.classBadge.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold border border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 flex items-center gap-2';
+                dom.classDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+                dom.classText.textContent = 'Contradicción (Siempre Falsa)';
+            } else {
+                dom.classBadge.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 flex items-center gap-2';
+                dom.classDot.className = 'w-2.5 h-2.5 rounded-full bg-blue-500';
+                dom.classText.textContent = 'Contingencia';
+            }
+        }
+
+        function renderAll() {
+            renderSwitchesPanel();
+            renderOutputStatus();
+            renderCircuitCanvas();
+            renderTruthTable();
+        }
+
+        /**
+         * ============================================================================
+         * 6. EVENT LISTENERS E INICIALIZACIÓN
+         * ============================================================================
+         */
+        function initEvents() {
+            // Entrada de texto en tiempo real
+            dom.input.addEventListener('input', (e) => {
+                updateFormula(e.target.value);
+            });
+
+            // Botones del teclado virtual
+            document.querySelectorAll('.kbd-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const textToInsert = btn.getAttribute('data-insert');
+                    const start = dom.input.selectionStart;
+                    const end = dom.input.selectionEnd;
+                    const currentVal = dom.input.value;
+
+                    const nextVal = currentVal.substring(0, start) + textToInsert + currentVal.substring(end);
+                    dom.input.value = nextVal;
+                    dom.input.focus();
+                    dom.input.setSelectionRange(start + textToInsert.length, start + textToInsert.length);
+                    updateFormula(nextVal);
+                });
+            });
+
+            // Botones de ejemplos precargados
+            document.querySelectorAll('.example-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const formula = btn.getAttribute('data-formula');
+                    dom.input.value = formula;
+                    updateFormula(formula);
+                });
+            });
+
+            // Formatear expresión con símbolos estándar
+            document.getElementById('btn-normalize').addEventListener('click', () => {
+                if (state.ast) {
+                    const clean = astToString(state.ast);
+                    dom.input.value = clean;
+                    updateFormula(clean);
+                }
+            });
+
+            // Limpiar entrada
+            document.getElementById('btn-clear').addEventListener('click', () => {
+                dom.input.value = '';
+                dom.input.focus();
+                updateFormula('');
+            });
+
+            // Todos Verdaderos / Todos Falsos
+            document.getElementById('btn-all-true').addEventListener('click', () => {
+                state.variables.forEach(v => state.env[v] = true);
+                renderAll();
+            });
+            document.getElementById('btn-all-false').addEventListener('click', () => {
+                state.variables.forEach(v => state.env[v] = false);
+                renderAll();
+            });
+
+            // Tabs de Modo de Visualización
+            dom.tabSwitches.addEventListener('click', () => {
+                state.mode = 'switches';
+                dom.tabSwitches.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition flex items-center gap-2';
+                dom.tabGates.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-2';
+                renderCircuitCanvas();
+            });
+
+            dom.tabGates.addEventListener('click', () => {
+                state.mode = 'gates';
+                dom.tabGates.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm transition flex items-center gap-2';
+                dom.tabSwitches.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-2';
+                renderCircuitCanvas();
+            });
+
+            // Controles de Zoom
+            document.getElementById('btn-zoom-in').addEventListener('click', () => {
+                state.zoom = Math.min(2.0, +(state.zoom + 0.15).toFixed(2));
+                renderCircuitCanvas();
+            });
+            document.getElementById('btn-zoom-out').addEventListener('click', () => {
+                state.zoom = Math.max(0.5, +(state.zoom - 0.15).toFixed(2));
+                renderCircuitCanvas();
+            });
+            document.getElementById('btn-zoom-reset').addEventListener('click', () => {
+                state.zoom = 1.0;
+                renderCircuitCanvas();
+            });
+
+            // Descargar SVG
+            document.getElementById('btn-download-svg').addEventListener('click', () => {
+                const svgEl = document.getElementById('circuit-svg');
+                if (!svgEl) return;
+                const serializer = new XMLSerializer();
+                let source = serializer.serializeToString(svgEl);
+                // Inyectar estilos básicos para exportación independiente
+                source = source.replace('<svg ', '<svg style="background:#ffffff;font-family:sans-serif;" ');
+                source = source.replace(/class="wire-active[^"]*"/g, 'stroke="#10b981" stroke-width="3"');
+                source = source.replace(/class="wire-inactive"/g, 'stroke="#94a3b8" stroke-width="2"');
+
+                const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `circuito_${state.mode}.svg`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            });
+
+            // Cambio de Tema Claro / Oscuro
+            document.getElementById('btn-theme').addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+            });
+
+            // Modal de Ayuda
+            const helpModal = document.getElementById('help-modal');
+            document.getElementById('btn-help').addEventListener('click', () => helpModal.classList.remove('hidden'));
+            document.getElementById('btn-close-help').addEventListener('click', () => helpModal.classList.add('hidden'));
+            document.getElementById('btn-ok-help').addEventListener('click', () => helpModal.classList.add('hidden'));
+            helpModal.addEventListener('click', (e) => {
+                if (e.target === helpModal) helpModal.classList.add('hidden');
+            });
+        }
+
+        // Arrancar aplicación
+        window.addEventListener('DOMContentLoaded', () => {
+            initEvents();
+            updateFormula(dom.input.value);
+        });
+    </script>
+</body>
+</html>
